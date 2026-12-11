@@ -22,7 +22,7 @@
 :root {
   --bg: #FFFFFF; --ink: #111111; --ink-muted: #555555; --card: #FFFFFF;
   --surface: #FFD84D; --safe: #3DDC84; --below: #FF5B3E; --border-soft: #DEDEDE;
-  --on-fill: #111111; --shadow: #111111; --inverse-text: #FFFFFF; --dim: rgba(17,17,17,.45);
+  --on-fill: #111111; --shadow: #111111; --shadow-accent: #111111; --inverse-text: #FFFFFF; --dim: rgba(17,17,17,.45);
   --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --r-card: 14px; --r-btn: 10px;
@@ -54,16 +54,16 @@ button { cursor: pointer; }
 
 /* Type */
 .t-title { font: 800 28px/32px var(--mono); margin: 0; }
-.t-label { font: 700 13px/16px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.t-label { font: 700 14px/18px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
 .t-small { font: 500 14px/20px var(--sans); }
 .muted { color: var(--ink-muted); }
 
 /* Header */
 .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .header p { margin: 2px 0 0; }
-.icon-btn { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 999px; border: 2px solid var(--ink); background: var(--card); box-shadow: 3px 3px 0 var(--shadow); padding: 0; }
+.icon-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 999px; border: 2px solid var(--ink); background: var(--card); box-shadow: 3px 3px 0 var(--shadow); padding: 0; }
 .icon-btn svg { width: 20px; height: 20px; }
-.icon-btn.sm { width: 32px; height: 32px; box-shadow: 2px 2px 0 var(--shadow); }
+.icon-btn.sm { width: 40px; height: 40px; box-shadow: 2px 2px 0 var(--shadow); }
 .icon-btn.sm svg { width: 16px; height: 16px; }
 
 /* Banner */
@@ -75,9 +75,9 @@ button { cursor: pointer; }
 .chips-row { display: flex; align-items: center; gap: 8px; }
 .chips { display: flex; gap: 8px; overflow-x: auto; flex: 1; padding: 2px 4px 6px 2px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
-.chip { flex: none; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--ink); background: var(--card); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
-.chip[aria-selected="true"] { background: var(--surface); color: var(--on-fill); border-color: var(--on-fill); box-shadow: 3px 3px 0 var(--shadow); }
-.chip-add { flex: none; padding: 6px 10px; border-radius: 999px; border: 2px dashed var(--ink); background: none; display: grid; }
+.chip { flex: none; padding: 11px 12px; border-radius: 999px; border: 2px solid var(--ink); background: var(--card); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.chip[aria-selected="true"] { background: var(--surface); color: var(--on-fill); border-color: var(--on-fill); box-shadow: 3px 3px 0 var(--shadow-accent); }
+.chip-add { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 2px dashed var(--ink); background: none; display: grid; place-items: center; }
 .chip-add svg { width: 16px; height: 16px; }
 .menu-wrap { position: relative; flex: none; margin-bottom: 4px; }
 
@@ -97,14 +97,14 @@ button { cursor: pointer; }
 
 /* Result */
 .result { padding: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
-.result.safe { background: var(--safe); border-color: var(--on-fill); color: var(--on-fill); }
-.result.below { background: var(--below); border-color: var(--on-fill); color: var(--on-fill); }
+.result.safe { background: var(--safe); border-color: var(--on-fill); color: var(--on-fill); box-shadow: 5px 5px 0 var(--shadow-accent); }
+.result.below { background: var(--below); border-color: var(--on-fill); color: var(--on-fill); box-shadow: 5px 5px 0 var(--shadow-accent); }
 .tag { align-self: flex-start; padding: 4px 10px; border: 2px solid currentColor; border-radius: 999px; }
 .result-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
 .pct-group { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
 .pct-group[hidden] { display: none; }
 .pct { font: 800 32px/36px var(--mono); }
-.pct-cap { font: 700 12px/16px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.pct-cap { font: 700 14px/18px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
 .hero { font: 800 96px/96px var(--mono); margin: 0; }
 @media (min-width: 768px) { .hero { font-size: 128px; line-height: 128px; } }
 .hero.empty { color: var(--ink-muted); }
@@ -131,7 +131,9 @@ button { cursor: pointer; }
 .wi-val { font: 800 24px/28px var(--mono); }
 
 /* Menu */
-.menu { position: absolute; right: 0; top: 48px; width: 220px; padding: 8px 0; z-index: 10; }
+.scrim { position: fixed; inset: 0; background: var(--dim); z-index: 25; }
+.scrim[hidden] { display: none; }
+.menu { position: absolute; right: 0; top: 52px; width: 220px; padding: 8px 0; z-index: 30; }
 .menu button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 0; background: none; text-align: left; }
 .menu button:hover { background: var(--border-soft); }
 .menu svg { width: 18px; height: 18px; flex: none; }
@@ -156,7 +158,7 @@ dialog::backdrop { background: var(--dim); }
 /* Dark mode: page and ink swap; coloured fills keep black text. */
 html[data-theme="dark"] {
   --bg: #111111; --ink: #F5F5F5; --ink-muted: #A3A3A3; --card: #1C1C1C;
-  --border-soft: #333333; --shadow: #FFD84D; --inverse-text: #111111; --dim: rgba(0,0,0,.6);
+  --border-soft: #333333; --shadow: #474747; --shadow-accent: #FFD84D; --inverse-text: #111111; --dim: rgba(0,0,0,.6);
   color-scheme: dark;
 }
 
@@ -196,6 +198,7 @@ body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: backgroun
   </defs>
 </svg>
 
+<div class="scrim" id="scrim" hidden></div>
 <main class="app">
   <header class="header">
     <div>
@@ -658,7 +661,7 @@ const BunkLogic = (() => {
   const menu = $('menu'), menuBtn = $('menu-btn');
   function toggleMenu(open) {
     const o = open ?? menu.hidden;
-    menu.hidden = !o; menuBtn.setAttribute('aria-expanded', String(o));
+    menu.hidden = !o; $('scrim').hidden = !o; menuBtn.setAttribute('aria-expanded', String(o));
     if (o) menu.querySelector('button').focus();
   }
   menuBtn.addEventListener('click', e => { e.stopPropagation(); toggleMenu(); });
