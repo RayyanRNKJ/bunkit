@@ -13,6 +13,7 @@
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="LLM-friendly summary">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="BunkIt">
 <meta property="og:title" content="BunkIt · Know how many classes you can bunk">
@@ -28,6 +29,12 @@
 <meta name="twitter:image" content="https://bunkit-dun.vercel.app/og-image.png">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"BunkIt","url":"https://bunkit-dun.vercel.app/","description":"Attendance planner for students: see how many classes you can bunk and stay above 75%.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How many classes can I bunk and still stay at 75%?","acceptedAnswer":{"@type":"Answer","text":"Multiply classes attended by 100, subtract 75 × classes held, then divide by 75 and round down. Bunks = floor((100 × attended − 75 × held) ÷ 75). Example: 30 of 36 attended → (3000 − 2700) ÷ 75 = 4. Bunk 4 and you are at 30 of 40, exactly 75%."}},{"@type":"Question","name":"How many classes do I need to attend to get back to 75%?","acceptedAnswer":{"@type":"Answer","text":"Multiply classes held by 75, subtract 100 × classes attended, then divide by 25 and round up. That is how many classes in a row you need to attend. Classes to attend = ceil((75 × held − 100 × attended) ÷ 25). Example: 20 of 30 attended (66.7%) → (2250 − 2000) ÷ 25 = 10. Attend the next 10 and you are at 30 of 40, exactly 75%."}},{"@type":"Question","name":"Can I set my target to 80% or 85%?","acceptedAnswer":{"@type":"Answer","text":"Yes. Tap the Target pill and pick any whole number from 1 to 100. Each subject keeps its own target. For a target p, swap 75 for p in the formulas. Bunks = floor((100 × attended − p × held) ÷ p). Example: at 80%, 30 of 36 attended → (3000 − 2880) ÷ 80 = 1.5, so you can bunk 1."}},{"@type":"Question","name":"How is attendance percentage calculated?","acceptedAnswer":{"@type":"Answer","text":"Divide classes attended by classes held and multiply by 100. Attendance % = attended ÷ held × 100. Example: 30 of 36 attended → 30 ÷ 36 × 100 = 83.3%."}},{"@type":"Question","name":"Is my data saved? Is it private?","acceptedAnswer":{"@type":"Answer","text":"Your subjects are saved only in this browser on your device. There is no account and nothing is sent to a server. Clearing your browser data, or using a private window, wipes them."}}]}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"HowTo","name":"How to calculate how many classes you can bunk and stay above 75% attendance","description":"Work out how many classes you can skip without dropping below a 75% attendance target, using classes attended and classes held.","totalTime":"PT1M","tool":[{"@type":"HowToTool","name":"BunkIt attendance calculator (https://bunkit-dun.vercel.app/)"}],"step":[{"@type":"HowToStep","position":1,"name":"Count your classes","text":"Note how many classes you attended and how many were held. For example, 30 attended out of 36 held."},{"@type":"HowToStep","position":2,"name":"Find your margin","text":"Multiply attended by 100 and subtract 75 × held: 100 × 30 − 75 × 36 = 3000 − 2700 = 300."},{"@type":"HowToStep","position":3,"name":"Divide by the target","text":"Divide the margin by 75 and round down: 300 ÷ 75 = 4. You can bunk 4 classes and stay at 75% (30 of 40)."},{"@type":"HowToStep","position":4,"name":"If the result is negative, plan to attend","text":"If 100 × attended is less than 75 × held, divide (75 × held − 100 × attended) by 25 and round up to get how many classes in a row you must attend. For 20 of 30: (2250 − 2000) ÷ 25 = 10."}]}
 </script>
 <script>
 /* Set the theme before first paint so dark-mode users never see a white flash. */
@@ -61,14 +68,15 @@ button { cursor: pointer; }
 @media (min-width: 768px) { .app { padding-top: 40px; } }
 /* Desktop: two columns. Left logs classes, right shows the answer. */
 @media (min-width: 1024px) {
-  .app { max-width: 960px; padding-top: 64px; padding-bottom: 112px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr auto auto; column-gap: 32px; row-gap: 0; }
+  /* Row 6 is a spacer that absorbs the result card's extra height, so the Attended/Held card hugs its content. */
+  .app { max-width: 960px; padding-top: 64px; padding-bottom: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto auto 1fr auto; column-gap: 32px; row-gap: 0; }
   .app > .header, .app > .banner, .app > .chips-row { grid-column: 1 / -1; }
   .app > .banner { margin-top: 16px; }
   .app > .chips-row { margin-top: 16px; }
   .app > .inputs { grid-column: 1; grid-row: 4; margin-top: 24px; }
   .app > .daily { grid-column: 1; grid-row: 5; margin-top: 16px; }
-  .app > .result { grid-column: 2; grid-row: 4 / 6; margin-top: 24px; }
-  .app > .whatif { grid-column: 2; grid-row: 6; margin-top: 16px; align-self: start; }
+  .app > .result { grid-column: 2; grid-row: 4 / 7; margin-top: 24px; }
+  .app > .whatif { grid-column: 2; grid-row: 7; margin-top: 16px; align-self: start; }
   .app > [hidden] { display: none; }
 }
 
@@ -174,6 +182,27 @@ dialog::backdrop { background: var(--dim); }
 .sheet p { margin: 0; }
 .sheet .field input { font: 500 18px/24px var(--sans); }
 .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 4px 4px 0; }
+
+/* FAQ: below the calculator, quieter than the calculator cards (2px border, shadow only when open). */
+.faq { max-width: 480px; margin: 0 auto; padding: 28px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
+.faq-head { margin-bottom: 4px; }
+.faq-head h2 { margin: 0 0 4px; }
+.faq-head p, .faq-foot { margin: 0; }
+.faq details { background: var(--card); border: 2px solid var(--ink); border-radius: 12px; transition: box-shadow .12s ease-out; }
+.faq details[open] { box-shadow: 3px 3px 0 var(--shadow); }
+.faq summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px; font: 700 16px/22px var(--mono); cursor: pointer; border-radius: 10px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; flex: none; width: 20px; height: 20px; margin-left: auto; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 10h14M10 3v14' stroke='black' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 10h14M10 3v14' stroke='black' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.faq details[open] summary::after {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 10h14' stroke='black' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 10h14' stroke='black' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.faq-a { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+.faq-a p { margin: 0; }
+.faq-a code { display: block; padding: 10px 12px; border-radius: 8px; background: var(--border-soft); font: 700 14px/20px var(--mono); overflow-wrap: anywhere; }
+@media (min-width: 768px) { .faq { padding-top: 40px; } }
+@media (min-width: 1024px) { .faq { max-width: 960px; padding: 56px 16px 112px; } }
 
 /* Dark mode: page and ink swap; coloured fills keep black text. */
 html[data-theme="dark"] {
@@ -302,6 +331,52 @@ body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: backgroun
   <button class="t-label" id="undo-btn" type="button">Undo</button>
 </div>
 </main>
+
+<section class="faq" id="faq" aria-labelledby="faq-title">
+  <div class="faq-head">
+    <h2 class="t-title" id="faq-title">Questions</h2>
+    <p class="t-small muted">Bunk math, explained with real numbers.</p>
+  </div>
+  <details open>
+    <summary>How many classes can I bunk and still stay at 75%?</summary>
+    <div class="faq-a">
+      <p>Multiply classes attended by 100, subtract 75 × classes held, then divide by 75 and round down.</p>
+      <code>Bunks = ⌊(100 × attended − 75 × held) ÷ 75⌋</code>
+      <p class="t-small muted">Example: 30 of 36 attended → (3000 − 2700) ÷ 75 = 4. Bunk 4 and you are at 30 of 40, exactly 75%.</p>
+    </div>
+  </details>
+  <details>
+    <summary>How many classes do I need to attend to get back to 75%?</summary>
+    <div class="faq-a">
+      <p>Multiply classes held by 75, subtract 100 × classes attended, then divide by 25 and round up. That is how many classes in a row you need to attend.</p>
+      <code>Classes to attend = ⌈(75 × held − 100 × attended) ÷ 25⌉</code>
+      <p class="t-small muted">Example: 20 of 30 attended (66.7%) → (2250 − 2000) ÷ 25 = 10. Attend the next 10 and you are at 30 of 40, exactly 75%.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Can I set my target to 80% or 85%?</summary>
+    <div class="faq-a">
+      <p>Yes. Tap the Target pill and pick any whole number from 1 to 100. Each subject keeps its own target. For a target p, swap 75 for p in the formulas.</p>
+      <code>Bunks = ⌊(100 × attended − p × held) ÷ p⌋</code>
+      <p class="t-small muted">Example: at 80%, 30 of 36 attended → (3000 − 2880) ÷ 80 = 1.5, so you can bunk 1.</p>
+    </div>
+  </details>
+  <details>
+    <summary>How is attendance percentage calculated?</summary>
+    <div class="faq-a">
+      <p>Divide classes attended by classes held and multiply by 100.</p>
+      <code>Attendance % = attended ÷ held × 100</code>
+      <p class="t-small muted">Example: 30 of 36 attended → 30 ÷ 36 × 100 = 83.3%.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Is my data saved? Is it private?</summary>
+    <div class="faq-a">
+      <p>Your subjects are saved only in this browser on your device. There is no account and nothing is sent to a server. Clearing your browser data, or using a private window, wipes them.</p>
+    </div>
+  </details>
+  <p class="t-small muted faq-foot">BunkIt is free, needs no sign-up, and is <a href="https://github.com/RayyanRNKJ/bunkit" style="color:inherit">open source</a>.</p>
+</section>
 
 
 

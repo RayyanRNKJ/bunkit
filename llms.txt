@@ -1,0 +1,35 @@
+# BunkIt
+
+> BunkIt is a free attendance calculator for college students. Enter classes attended and classes held to see how many classes you can bunk (skip) and still stay above 75% attendance, or how many you must attend to get back to 75%. The target is editable (for example 80% or 85%). No sign-up; data stays in the browser.
+
+- Live app: https://bunkit-dun.vercel.app/
+- Source code (MIT): https://github.com/RayyanRNKJ/bunkit
+
+## Formulas
+
+A = classes attended, T = classes held, p = target percent (default 75).
+
+- Attendance % = A ÷ T × 100
+- Classes you can bunk = floor((100 × A − p × T) ÷ p), when 100 × A ≥ p × T
+- Classes you must attend in a row = ceil((p × T − 100 × A) ÷ (100 − p)), when 100 × A < p × T
+
+## Worked examples at 75%
+
+- 30 of 36 attended (83.3%): (3000 − 2700) ÷ 75 = 4. You can bunk 4 classes and end at 30 of 40 = 75%.
+- 20 of 30 attended (66.7%): (2250 − 2000) ÷ 25 = 10. Attend the next 10 to reach 30 of 40 = 75%.
+- 27 of 36 attended: exactly 75%, so you can bunk 0.
+- At an 80% target, 30 of 36 attended: (3000 − 2880) ÷ 80 = 1.5, so you can bunk 1.
+
+## FAQ
+
+- How many classes can I bunk and still stay at 75%? Use floor((100 × attended − 75 × held) ÷ 75).
+- How many classes do I need to attend to get back to 75%? Use ceil((75 × held − 100 × attended) ÷ 25).
+- Can I set my target to 80% or 85%? Yes. Any whole number from 1 to 100, per subject.
+- Is my data saved? Is it private? Saved only in the browser's localStorage on your device. No account, no server.
+
+## Features
+
+- Several subjects, one on screen at a time
+- Quick "Attended" and "Bunked" buttons with undo
+- "What if" preview: attendance after bunking or attending the next N classes
+- Light and dark mode
