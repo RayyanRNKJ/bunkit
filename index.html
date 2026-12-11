@@ -2,12 +2,238 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BunkIt</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BunkIt · Know how many classes you can bunk</title>
+<meta name="description" content="Attendance planner for students: see how many classes you can bunk and stay above 75%.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FFFFFF; --ink: #111111; --ink-muted: #555555; --card: #FFFFFF;
+  --surface: #FFD84D; --safe: #3DDC84; --below: #FF5B3E; --border-soft: #DEDEDE;
+  --on-fill: #111111; --shadow: #111111; --inverse-text: #FFFFFF; --dim: rgba(17,17,17,.45);
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r-card: 14px; --r-btn: 10px;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/24px var(--sans); -webkit-tap-highlight-color: transparent; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--surface); outline-offset: 2px; }
+
+.app { max-width: 480px; margin: 0 auto; padding: 16px 16px 96px; display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 768px) { .app { padding-top: 40px; } }
+
+/* Type */
+.t-title { font: 800 28px/32px var(--mono); margin: 0; }
+.t-label { font: 700 13px/16px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.t-small { font: 500 14px/20px var(--sans); }
+.muted { color: var(--ink-muted); }
+
+/* Header */
+.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.header p { margin: 2px 0 0; }
+.icon-btn { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 999px; border: 2px solid var(--ink); background: var(--card); box-shadow: 3px 3px 0 var(--shadow); padding: 0; }
+.icon-btn svg { width: 20px; height: 20px; }
+.icon-btn.sm { width: 32px; height: 32px; box-shadow: 2px 2px 0 var(--shadow); }
+.icon-btn.sm svg { width: 16px; height: 16px; }
+
+/* Banner */
+.banner { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--surface); color: var(--on-fill); border: 2px solid var(--on-fill); }
+.banner p { margin: 0; flex: 1; }
+.banner button { border: 0; background: none; padding: 4px; display: grid; color: var(--on-fill); }
+
+/* Chips */
+.chips-row { display: flex; align-items: center; gap: 8px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; flex: 1; padding: 2px 4px 6px 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--ink); background: var(--card); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.chip[aria-selected="true"] { background: var(--surface); color: var(--on-fill); border-color: var(--on-fill); box-shadow: 3px 3px 0 var(--shadow); }
+.chip-add { flex: none; padding: 6px 10px; border-radius: 999px; border: 2px dashed var(--ink); background: none; display: grid; }
+.chip-add svg { width: 16px; height: 16px; }
+.menu-wrap { position: relative; flex: none; margin-bottom: 4px; }
+
+/* Cards */
+.card { background: var(--card); border: 3px solid var(--ink); border-radius: var(--r-card); box-shadow: 5px 5px 0 var(--shadow); }
+.inputs { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field label { display: block; margin-bottom: 8px; color: var(--ink-muted); }
+.field input { width: 100%; height: 56px; padding: 0 16px; border-radius: var(--r-btn); border: 2px solid var(--ink); background: var(--card); font: 700 24px/28px var(--mono); outline: none; }
+.field input::placeholder { color: var(--border-soft); }
+.field input:focus { border-width: 3px; padding: 0 15px; box-shadow: 3px 3px 0 var(--surface); }
+.field.error label { color: var(--below); }
+.field.error input { border: 3px solid var(--below); padding: 0 15px; }
+.field .hint { margin: 6px 0 0; color: var(--below); }
+.pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 2px solid var(--ink); background: var(--card); }
+.pill svg { width: 14px; height: 14px; }
+
+/* Result */
+.result { padding: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
+.result.safe { background: var(--safe); border-color: var(--on-fill); color: var(--on-fill); }
+.result.below { background: var(--below); border-color: var(--on-fill); color: var(--on-fill); }
+.tag { align-self: flex-start; padding: 4px 10px; border: 2px solid currentColor; border-radius: 999px; margin-bottom: 8px; }
+.hero { font: 800 96px/96px var(--mono); margin: 0; }
+@media (min-width: 768px) { .hero { font-size: 128px; line-height: 128px; } }
+.hero-label { font: 700 16px/20px var(--mono); letter-spacing: .02em; text-transform: uppercase; margin: 0; }
+.result .t-small { margin: 0; }
+
+/* Buttons */
+.daily { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 4px 4px 0; }
+.btn { height: 56px; border-radius: var(--r-btn); border: 3px solid var(--ink); background: var(--card); color: var(--ink); font: 700 16px/20px var(--mono); box-shadow: 4px 4px 0 var(--shadow); }
+.btn.primary { background: var(--ink); color: var(--inverse-text); }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
+.btn.danger { background: var(--below); color: var(--on-fill); border-color: var(--on-fill); }
+
+/* What-if */
+.whatif { padding: 16px; border-width: 2px; box-shadow: none; display: flex; flex-direction: column; gap: 10px; }
+.whatif-top { display: flex; align-items: center; justify-content: space-between; }
+.stepper { display: flex; align-items: center; gap: 12px; }
+.stepper output { font: 700 24px/28px var(--mono); min-width: 2ch; text-align: center; }
+.whatif-lines { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* Menu */
+.menu { position: absolute; right: 0; top: 48px; width: 220px; padding: 8px 0; z-index: 10; }
+.menu button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 0; background: none; text-align: left; }
+.menu button:hover { background: var(--border-soft); }
+.menu svg { width: 18px; height: 18px; flex: none; }
+.menu .danger { color: var(--below); }
+
+/* Undo bar */
+.undo { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(448px, calc(100% - 32px)); display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 12px; background: var(--ink); color: var(--inverse-text); box-shadow: 4px 4px 0 var(--surface); z-index: 20; }
+.undo p { margin: 0; }
+.undo button { border: 0; background: none; color: var(--inverse-text); text-decoration: underline; padding: 4px; }
+@media (min-width: 768px) { .undo { left: auto; right: 32px; bottom: 32px; transform: none; width: 400px; } }
+
+/* Sheets and dialogs */
+dialog { border: 0; padding: 0; background: transparent; max-width: calc(100% - 32px); width: 400px; color: var(--ink); }
+dialog::backdrop { background: var(--dim); }
+.sheet { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.sheet h2 { margin: 0; font: 800 22px/28px var(--mono); }
+.sheet p { margin: 0; }
+.sheet .field input { font: 500 18px/24px var(--sans); }
+.sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 4px 4px 0; }
+</style>
 </head>
 <body>
-<h1>BunkIt</h1>
-<p>Know how many classes you can bunk. Coming soon.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" d="M12 5h.01M12 12h.01M12 19h.01"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M5 12h14"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></g></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></g></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></g></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></symbol>
+  </defs>
+</svg>
+
+<main class="app">
+  <header class="header">
+    <div>
+      <h1 class="t-title">BunkIt</h1>
+      <p class="t-small muted">Know how many classes you can bunk.</p>
+    </div>
+    <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><svg><use href="#i-moon"/></svg></button>
+  </header>
+
+  <div class="banner" id="storage-banner" role="status" hidden>
+    <svg width="20" height="20"><use href="#i-alert"/></svg>
+    <p class="t-small">Private mode: your data won't be saved on this browser.</p>
+    <button type="button" id="banner-close" aria-label="Dismiss"><svg width="18" height="18"><use href="#i-x"/></svg></button>
+  </div>
+
+  <nav class="chips-row" aria-label="Subjects">
+    <div class="chips" id="chips" role="tablist">
+      <button class="chip t-label" role="tab" aria-selected="true">DBMS</button>
+      <button class="chip t-label" role="tab" aria-selected="false">Maths</button>
+      <button class="chip t-label" role="tab" aria-selected="false">OS</button>
+      <button class="chip-add" id="add-subject" type="button" aria-label="Add a subject"><svg><use href="#i-plus"/></svg></button>
+    </div>
+    <div class="menu-wrap">
+      <button class="icon-btn" id="menu-btn" type="button" aria-label="Subject options" aria-haspopup="menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
+      <div class="menu card" id="menu" role="menu" hidden>
+        <button role="menuitem" data-action="rename"><svg><use href="#i-pencil"/></svg>Rename</button>
+        <button role="menuitem" data-action="target"><svg><use href="#i-target"/></svg>Edit target</button>
+        <button role="menuitem" data-action="reset"><svg><use href="#i-rotate"/></svg>Reset counts</button>
+        <button role="menuitem" data-action="delete" class="danger"><svg><use href="#i-trash"/></svg>Delete subject</button>
+      </div>
+    </div>
+  </nav>
+
+  <section class="card inputs" aria-label="Your classes">
+    <div class="fields">
+      <div class="field" id="f-attended">
+        <label class="t-label" for="attended">Attended</label>
+        <input id="attended" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="30">
+        <p class="hint t-small" hidden></p>
+      </div>
+      <div class="field" id="f-held">
+        <label class="t-label" for="held">Held</label>
+        <input id="held" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="36">
+        <p class="hint t-small" hidden></p>
+      </div>
+    </div>
+    <button class="pill t-small" id="target-pill" type="button"><span id="target-text">Target 75%</span><svg><use href="#i-pencil"/></svg></button>
+  </section>
+
+  <section class="card result safe" id="result" aria-live="polite">
+    <span class="tag t-label" id="r-tag">Safe</span>
+    <p class="hero" id="r-count">4</p>
+    <p class="hero-label" id="r-label">Classes you can bunk</p>
+    <p class="t-small" id="r-stats">83.3% · 30 of 36 attended</p>
+  </section>
+
+  <div class="daily">
+    <button class="btn primary" id="btn-attended" type="button">Attended</button>
+    <button class="btn" id="btn-bunked" type="button">Bunked</button>
+  </div>
+
+  <section class="card whatif" id="whatif" aria-label="What if">
+    <div class="whatif-top">
+      <span class="t-label muted">What if I skip…</span>
+      <div class="stepper">
+        <button class="icon-btn sm" id="wi-minus" type="button" aria-label="Fewer classes"><svg><use href="#i-minus"/></svg></button>
+        <output id="wi-n">2</output>
+        <button class="icon-btn sm" id="wi-plus" type="button" aria-label="More classes"><svg><use href="#i-plus"/></svg></button>
+      </div>
+    </div>
+    <div class="whatif-lines">
+      <span id="wi-bunk">Bunk 2 → 78.9%</span>
+      <span id="wi-attend">Attend 2 → 84.2%</span>
+    </div>
+  </section>
+</main>
+
+<div class="undo" id="undo" role="status" hidden>
+  <p class="t-small" id="undo-msg">Marked Attended</p>
+  <button class="t-label" id="undo-btn" type="button">Undo</button>
+</div>
+
+<dialog id="sheet">
+  <form class="card sheet" method="dialog" id="sheet-form">
+    <h2 id="sheet-title">New subject</h2>
+    <p class="t-small muted" id="sheet-text"></p>
+    <div class="field" id="sheet-field">
+      <label class="t-label" for="sheet-input" id="sheet-label">Name (optional)</label>
+      <input id="sheet-input" autocomplete="off">
+      <p class="hint t-small" hidden></p>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn" value="cancel" type="button" id="sheet-cancel">Cancel</button>
+      <button class="btn primary" value="ok" id="sheet-ok">Add</button>
+    </div>
+  </form>
+</dialog>
 <script id="bunkit-logic">
 /* BunkIt calculation logic. Pure functions: no DOM, no storage.
    A = classes attended, T = classes held, p = target percent (whole number 1..100).
@@ -68,6 +294,5 @@ const BunkLogic = (() => {
 
   return { validate, percent, status, canBunk, mustAttend, whatIf, evaluate, fmt };
 })();
-</script>
-</body>
+</script></body>
 </html>
