@@ -8,6 +8,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#FFFFFF">
+<script>
+/* Set the theme before first paint so dark-mode users never see a white flash. */
+(function () {
+  var t = 'system';
+  try { t = (JSON.parse(localStorage.getItem('bunkit:v1')) || {}).settings.theme || 'system'; } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
 <style>
 :root {
   --bg: #FFFFFF; --ink: #111111; --ink-muted: #555555; --card: #FFFFFF;
@@ -118,6 +128,31 @@ dialog::backdrop { background: var(--dim); }
 .sheet p { margin: 0; }
 .sheet .field input { font: 500 18px/24px var(--sans); }
 .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 4px 4px 0; }
+
+/* Dark mode: page and ink swap; coloured fills keep black text. */
+html[data-theme="dark"] {
+  --bg: #111111; --ink: #F5F5F5; --ink-muted: #A3A3A3; --card: #1C1C1C;
+  --border-soft: #333333; --shadow: #FFD84D; --inverse-text: #111111; --dim: rgba(0,0,0,.6);
+  color-scheme: dark;
+}
+
+/* Motion: short, physical, only in response to the student's taps. */
+body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: background-color .2s, color .2s, border-color .2s; }
+.btn, .chip, .icon-btn, .chip-add, .pill { transition: transform .12s ease-out, box-shadow .12s ease-out, background-color .2s, color .2s, border-color .2s; }
+.btn:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--shadow); transition-duration: .08s; }
+.chip:active, .icon-btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow); transition-duration: .08s; }
+.icon-btn.sm:active:not(:disabled) { transform: translate(2px, 2px); }
+.chip-add:active, .pill:active { transform: translate(2px, 2px); }
+.icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.hero.pop { animation: pop .18s ease-out; transform-origin: left center; }
+@keyframes slide-up { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
+.undo.in { animation: slide-up .16s ease-out; }
+@media (hover: hover) { .btn:hover:not(:disabled), .chip:hover { filter: brightness(.97); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+  .btn, .chip, .icon-btn, .chip-add, .pill { transition: background-color .2s, color .2s, border-color .2s !important; transform: none !important; }
+}
 </style>
 </head>
 <body>
