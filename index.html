@@ -184,7 +184,7 @@ dialog::backdrop { background: var(--dim); }
 .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 4px 4px 0; }
 
 /* FAQ: below the calculator, quieter than the calculator cards (2px border, shadow only when open). */
-.faq { max-width: 480px; margin: 0 auto; padding: 28px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
+.faq { max-width: 480px; margin: 0 auto; padding: 28px 16px 0; display: flex; flex-direction: column; gap: 12px; }
 .faq-head { margin-bottom: 4px; }
 .faq-head h2 { margin: 0 0 4px; }
 .faq-head p, .faq-foot { margin: 0; }
@@ -202,7 +202,12 @@ dialog::backdrop { background: var(--dim); }
 .faq-a p { margin: 0; }
 .faq-a code { display: block; padding: 10px 12px; border-radius: 8px; background: var(--border-soft); font: 700 14px/20px var(--mono); overflow-wrap: anywhere; }
 @media (min-width: 768px) { .faq { padding-top: 40px; } }
-@media (min-width: 1024px) { .faq { max-width: 960px; padding: 56px 16px 112px; } }
+@media (min-width: 1024px) { .faq { max-width: 960px; padding: 56px 16px 0; } }
+/* Credits footer: last thing on the page, under the FAQ, after a 2px ink rule. */
+.credits { max-width: 480px; margin: 12px auto 0; padding: 0 16px 40px; }
+.credits p { margin: 0; padding-top: 20px; border-top: 2px solid var(--ink); }
+.credits a { font: 700 14px/20px var(--mono); color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+@media (min-width: 1024px) { .credits { max-width: 960px; padding-bottom: 112px; } }
 
 /* Dark mode: page and ink swap; coloured fills keep black text. */
 html[data-theme="dark"] {
@@ -377,6 +382,10 @@ body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: backgroun
   </details>
   <p class="t-small muted faq-foot">BunkIt is free, needs no sign-up, and is <a href="https://github.com/RayyanRNKJ/bunkit" style="color:inherit">open source</a>.</p>
 </section>
+
+<footer class="credits">
+  <p class="t-small muted">Made by <a href="https://rayyanrnkj.github.io/" target="_blank" rel="noopener">Rayyan</a> &amp; <a href="https://www.instagram.com/vinod.shreyas/" target="_blank" rel="noopener">Shreyas</a>, who are also chasing 75%.</p>
+</footer>
 
 
 
