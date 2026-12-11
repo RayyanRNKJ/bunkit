@@ -148,7 +148,7 @@ dialog::backdrop { background: var(--dim); }
 
   <div class="banner" id="storage-banner" role="status" hidden>
     <svg width="20" height="20"><use href="#i-alert"/></svg>
-    <p class="t-small">Private mode: your data won't be saved on this browser.</p>
+    <p class="t-small" id="banner-text">Private mode: your data won't be saved on this browser.</p>
     <button type="button" id="banner-close" aria-label="Dismiss"><svg width="18" height="18"><use href="#i-x"/></svg></button>
   </div>
 
@@ -294,5 +294,364 @@ const BunkLogic = (() => {
 
   return { validate, percent, status, canBunk, mustAttend, whatIf, evaluate, fmt };
 })();
-</script></body>
+</script><script id="bunkit-app">
+(() => {
+  'use strict';
+  const KEY = 'bunkit:v1';
+  const MAX_TAPS = 20;
+  const $ = id => document.getElementById(id);
+  const now = () => new Date().toISOString();
+  const L = BunkLogic;
+
+  // ---------- Storage (see docs/05-data-schema.md) ----------
+  const defaults = () => ({ version: 1, settings: { theme: 'system', lastSubjectId: null, defaultTarget: 75 }, subjects: [] });
+
+  const toCount = v => (v === null || v === undefined || v === '' ? null : Math.max(0, Math.floor(Number(v)) || 0));
+  function clean(raw) {
+    const d = defaults();
+    if (!raw || typeof raw !== 'object') return d;
+    const s = raw.settings || {};
+    d.settings.theme = ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system';
+    d.settings.defaultTarget = clampTarget(s.defaultTarget, 75);
+    d.subjects = (Array.isArray(raw.subjects) ? raw.subjects : []).filter(x => x && typeof x.id === 'string').map(x => {
+      const held = toCount(x.held);
+      let attended = toCount(x.attended);
+      if (attended !== null && held !== null && attended > held) attended = held;
+      return {
+        id: x.id,
+        name: typeof x.name === 'string' ? x.name.trim().slice(0, 30) : '',
+        attended, held,
+        target: clampTarget(x.target, d.settings.defaultTarget),
+        taps: (Array.isArray(x.taps) ? x.taps : []).filter(t => t && (t.type === 'attended' || t.type === 'bunked')).slice(-MAX_TAPS),
+        createdAt: x.createdAt || now(),
+        updatedAt: x.updatedAt || now(),
+      };
+    });
+    d.settings.lastSubjectId = d.subjects.some(x => x.id === s.lastSubjectId) ? s.lastSubjectId : (d.subjects[0] ? d.subjects[0].id : null);
+    return d;
+  }
+  function clampTarget(v, fallback) {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && n >= 1 && n <= 100 ? n : fallback;
+  }
+  // canSave: localStorage works. corrupt: stored data could not be parsed, so we
+  // never overwrite it (it can be recovered by hand) and run in memory instead.
+  let canSave = true, corrupt = false;
+  function load() {
+    let raw = null;
+    try {
+      localStorage.setItem('bunkit:probe', '1'); localStorage.removeItem('bunkit:probe');
+      raw = localStorage.getItem(KEY);
+    } catch (e) { canSave = false; return defaults(); }
+    if (raw === null) return defaults();
+    try { return clean(JSON.parse(raw)); } catch (e) { corrupt = true; return defaults(); }
+  }
+  function save() {
+    if (!canSave || corrupt) { showBanner(); return; }
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { canSave = false; showBanner(); }
+  }
+  let bannerDismissed = false;
+  function showBanner() {
+    if (bannerDismissed) return;
+    $('banner-text').textContent = corrupt
+      ? "Your saved data couldn't be read, so changes won't be saved on this browser."
+      : "Private mode: your data won't be saved on this browser.";
+    $('storage-banner').hidden = false;
+  }
+
+  let state = load();
+  if (!canSave || corrupt) showBanner();
+
+  // ---------- Helpers ----------
+  const uid = () => 's_' + Math.random().toString(36).slice(2, 8);
+  const current = () => state.subjects.find(s => s.id === state.settings.lastSubjectId) || null;
+  const labelOf = s => s.name || 'Subject ' + (state.subjects.indexOf(s) + 1);
+  function newSubject(name) {
+    const s = { id: uid(), name: (name || '').trim().slice(0, 30), attended: null, held: null, target: state.settings.defaultTarget, taps: [], createdAt: now(), updatedAt: now() };
+    state.subjects.push(s);
+    state.settings.lastSubjectId = s.id;
+    return s;
+  }
+  function touch(s) { s.updatedAt = now(); save(); }
+
+  // ---------- Rendering ----------
+  function renderChips() {
+    const wrap = $('chips');
+    wrap.querySelectorAll('.chip').forEach(c => c.remove());
+    const add = $('add-subject');
+    for (const s of state.subjects) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip t-label';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(s.id === state.settings.lastSubjectId));
+      b.textContent = labelOf(s);
+      b.title = labelOf(s);
+      b.addEventListener('click', () => select(s.id));
+      wrap.insertBefore(b, add);
+    }
+    const active = wrap.querySelector('[aria-selected="true"]');
+    if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  let lastCount = null;
+  function renderResult() {
+    const s = current();
+    const A = s.attended, T = s.held, p = s.target;
+    const r = L.evaluate(A, T, p);
+    const card = $('result');
+    let cls = '', tag = '', count = '', label = '', stats = '';
+    const pct = r.percent !== undefined ? L.fmt(r.percent) + '%' : '';
+    const of = `${A} of ${T} attended`;
+    switch (r.state) {
+      case 'safe':
+        cls = 'safe'; tag = 'Safe'; count = r.count; label = r.count === 1 ? 'Class you can bunk' : 'Classes you can bunk'; stats = `${pct} · ${of}`; break;
+      case 'on-the-line':
+        cls = 'safe'; tag = 'Safe'; count = 0; label = 'Classes you can bunk'; stats = `${pct} · Right on the line, don't skip the next one.`; break;
+      case 'below':
+        cls = 'below'; tag = `Below ${p}%`; count = r.count; label = r.count === 1 ? 'Class to attend' : 'Classes to attend in a row';
+        stats = `${pct} · ${of}` + (r.count > 40 ? '. That may be more classes than are left this semester.' : ''); break;
+      case 'unreachable':
+        cls = 'below'; tag = `Below ${p}%`; count = '∞'; label = `${p}% can't be reached now`; stats = `${pct} · Lower the target to plan.`; break;
+      case 'no-classes':
+        tag = 'No classes yet'; count = 0; label = 'Classes held so far'; stats = 'Your attendance starts with the first one.'; break;
+      case 'error':
+        tag = 'Check numbers'; count = '—'; label = 'Fix the numbers above'; stats = 'Attended and held must be whole numbers, and attended can\'t be more than held.'; break;
+      default:
+        tag = 'No data yet'; count = '—'; label = 'Enter your classes'; stats = 'Type classes attended and held above to see how many you can bunk.';
+    }
+    card.className = 'card result ' + cls;
+    $('r-tag').textContent = tag;
+    $('r-count').textContent = count;
+    $('r-label').textContent = label;
+    $('r-stats').textContent = stats;
+    if (lastCount !== null && String(lastCount) !== String(count)) pop($('r-count'));
+    lastCount = count;
+
+    // Field errors
+    const errA = r.state === 'error' && r.error === 'attended-gt-held';
+    setFieldError('f-attended', errA ? "Can't be more than classes held." : '');
+    setFieldError('f-held', '');
+
+    // Daily buttons are usable once the subject has valid numbers (or is blank: treated as 0)
+    const okForTaps = r.state !== 'error' && r.state !== 'empty';
+    $('btn-attended').disabled = !okForTaps;
+    $('btn-bunked').disabled = !okForTaps;
+
+    // What-if
+    const show = ['safe', 'on-the-line', 'below', 'unreachable'].includes(r.state);
+    $('whatif').hidden = !show;
+    if (show) {
+      const w = L.whatIf(A, T, whatN);
+      $('wi-n').textContent = whatN;
+      $('wi-bunk').textContent = `Bunk ${whatN} → ${L.fmt(w.bunk)}%`;
+      $('wi-attend').textContent = `Attend ${whatN} → ${L.fmt(w.attend)}%`;
+      $('wi-minus').disabled = whatN <= 1;
+      $('wi-plus').disabled = whatN >= 10;
+    }
+    $('target-text').textContent = `Target ${p}%`;
+  }
+  function setFieldError(id, msg) {
+    const f = $(id), h = f.querySelector('.hint');
+    f.classList.toggle('error', !!msg);
+    h.hidden = !msg; h.textContent = msg;
+    f.querySelector('input').setAttribute('aria-invalid', String(!!msg));
+  }
+  function renderInputs() {
+    const s = current();
+    const a = $('attended'), h = $('held');
+    if (document.activeElement !== a) a.value = s.attended === null ? '' : s.attended;
+    if (document.activeElement !== h) h.value = s.held === null ? '' : s.held;
+  }
+  function render() {
+    if (!current()) { newSubject(''); save(); }
+    renderChips();
+    renderInputs();
+    renderResult();
+    renderTheme();
+  }
+  function pop(el) {
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  }
+
+  // ---------- Actions ----------
+  function select(id) {
+    state.settings.lastSubjectId = id;
+    lastCount = null;
+    hideUndo();
+    save();
+    render();
+  }
+
+  function onType(which) {
+    const s = current();
+    const raw = $(which).value.replace(/[^0-9]/g, '');
+    if ($(which).value !== raw) $(which).value = raw;
+    s[which] = raw === '' ? null : Math.min(parseInt(raw, 10), 99999);
+    // A typed edit can make older taps impossible to undo; drop those.
+    pruneTaps(s);
+    touch(s);
+    renderResult();
+  }
+  function pruneTaps(s) {
+    let A = s.attended || 0, T = s.held || 0;
+    const keep = [];
+    for (let i = s.taps.length - 1; i >= 0; i--) {
+      const t = s.taps[i];
+      const nA = t.type === 'attended' ? A - 1 : A, nT = T - 1;
+      if (nA < 0 || nT < 0 || nA > nT) break;
+      keep.unshift(t); A = nA; T = nT;
+    }
+    s.taps = keep;
+  }
+
+  function tap(type) {
+    const s = current();
+    s.attended = (s.attended || 0) + (type === 'attended' ? 1 : 0);
+    s.held = (s.held || 0) + 1;
+    s.taps.push({ type, at: now() });
+    if (s.taps.length > MAX_TAPS) s.taps.shift();
+    touch(s);
+    renderInputs();
+    renderResult();
+    showUndo(type === 'attended' ? 'Marked Attended' : 'Marked Bunked');
+  }
+
+  function undo() {
+    const s = current();
+    const t = s.taps.pop();
+    if (!t) { hideUndo(); return; }
+    const nA = s.attended - (t.type === 'attended' ? 1 : 0), nT = s.held - 1;
+    if (nA < 0 || nT < 0 || nA > nT) { s.taps = []; touch(s); hideUndo(); return; }
+    s.attended = nA; s.held = nT;
+    touch(s);
+    renderInputs();
+    renderResult();
+    if (s.taps.length) showUndo(`Undid ${t.type === 'attended' ? 'Attended' : 'Bunked'}`);
+    else hideUndo();
+  }
+
+  let undoTimer = null;
+  function showUndo(msg) {
+    $('undo-msg').textContent = msg;
+    const u = $('undo');
+    u.hidden = false;
+    u.classList.remove('in'); void u.offsetWidth; u.classList.add('in');
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndo, 5000);
+  }
+  function hideUndo() { clearTimeout(undoTimer); $('undo').hidden = true; }
+
+  let whatN = 2;
+  function stepWhatIf(d) { whatN = Math.min(10, Math.max(1, whatN + d)); renderResult(); }
+
+  // ---------- Sheets and menu ----------
+  const sheet = $('sheet');
+  let sheetHandler = null;
+  function openSheet({ title, text = '', label = '', value = '', placeholder = '', ok = 'Save', danger = false, input = true, numeric = false, validate = null }, onOk) {
+    $('sheet-title').textContent = title;
+    $('sheet-text').textContent = text; $('sheet-text').hidden = !text;
+    $('sheet-field').hidden = !input;
+    $('sheet-label').textContent = label;
+    const inp = $('sheet-input');
+    inp.value = value; inp.placeholder = placeholder;
+    inp.inputMode = numeric ? 'numeric' : 'text';
+    inp.maxLength = numeric ? 3 : 30;
+    setSheetError('');
+    $('sheet-ok').textContent = ok;
+    $('sheet-ok').className = 'btn ' + (danger ? 'danger' : 'primary');
+    sheetHandler = () => {
+      const v = inp.value.trim();
+      const err = validate ? validate(v) : '';
+      if (err) { setSheetError(err); return false; }
+      onOk(v); return true;
+    };
+    sheet.showModal();
+    if (input) { inp.focus(); inp.select(); } else $('sheet-cancel').focus();
+  }
+  function setSheetError(msg) {
+    const f = $('sheet-field'), h = f.querySelector('.hint');
+    f.classList.toggle('error', !!msg); h.hidden = !msg; h.textContent = msg;
+  }
+  $('sheet-form').addEventListener('submit', e => {
+    e.preventDefault();
+    if (sheetHandler && sheetHandler()) sheet.close();
+  });
+  $('sheet-cancel').addEventListener('click', () => sheet.close());
+  sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
+
+  function addSubject() {
+    openSheet({ title: 'New subject', label: 'Name (optional)', placeholder: 'e.g. DBMS', ok: 'Add' }, name => {
+      newSubject(name); lastCount = null; hideUndo(); save(); render(); $('attended').focus();
+    });
+  }
+
+  const menu = $('menu'), menuBtn = $('menu-btn');
+  function toggleMenu(open) {
+    const o = open ?? menu.hidden;
+    menu.hidden = !o; menuBtn.setAttribute('aria-expanded', String(o));
+    if (o) menu.querySelector('button').focus();
+  }
+  menuBtn.addEventListener('click', e => { e.stopPropagation(); toggleMenu(); });
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) toggleMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { toggleMenu(false); menuBtn.focus(); } });
+  menu.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    toggleMenu(false);
+    const s = current();
+    const act = b.dataset.action;
+    if (act === 'rename') openSheet({ title: 'Rename subject', label: 'Name', value: s.name, placeholder: labelOf(s) }, v => { s.name = v.slice(0, 30); touch(s); renderChips(); });
+    if (act === 'target') editTarget();
+    if (act === 'reset') openSheet({ title: 'Reset counts?', text: `${labelOf(s)} goes back to 0 attended and 0 held. This can't be undone.`, input: false, ok: 'Reset', danger: true }, () => {
+      s.attended = 0; s.held = 0; s.taps = []; touch(s); hideUndo(); renderInputs(); renderResult();
+    });
+    if (act === 'delete') openSheet({ title: 'Delete subject?', text: `${labelOf(s)} and its numbers will be removed. This can't be undone.`, input: false, ok: 'Delete', danger: true }, () => {
+      const i = state.subjects.indexOf(s);
+      state.subjects.splice(i, 1);
+      const next = state.subjects[Math.max(0, i - 1)];
+      state.settings.lastSubjectId = next ? next.id : null;
+      lastCount = null; hideUndo(); save(); render();
+    });
+  });
+  function editTarget() {
+    const s = current();
+    openSheet({ title: 'Attendance target', text: 'The minimum percentage your college needs for this subject.', label: 'Target %', value: String(s.target), numeric: true, validate: v => (/^\d{1,3}$/.test(v) && +v >= 1 && +v <= 100 ? '' : 'Enter a whole number from 1 to 100.') }, v => {
+      s.target = +v; touch(s); renderResult();
+    });
+  }
+
+  // ---------- Theme ----------
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const effectiveTheme = () => state.settings.theme === 'system' ? (mq.matches ? 'dark' : 'light') : state.settings.theme;
+  function renderTheme() {
+    const t = effectiveTheme();
+    document.documentElement.dataset.theme = t;
+    const btn = $('theme-toggle');
+    btn.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    btn.querySelector('use').setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = t === 'dark' ? '#111111' : '#FFFFFF';
+  }
+  $('theme-toggle').addEventListener('click', () => {
+    state.settings.theme = effectiveTheme() === 'dark' ? 'light' : 'dark';
+    save(); renderTheme();
+  });
+  mq.addEventListener('change', () => { if (state.settings.theme === 'system') renderTheme(); });
+
+  // ---------- Wire up ----------
+  $('attended').addEventListener('input', () => onType('attended'));
+  $('held').addEventListener('input', () => onType('held'));
+  $('btn-attended').addEventListener('click', () => tap('attended'));
+  $('btn-bunked').addEventListener('click', () => tap('bunked'));
+  $('undo-btn').addEventListener('click', undo);
+  $('wi-minus').addEventListener('click', () => stepWhatIf(-1));
+  $('wi-plus').addEventListener('click', () => stepWhatIf(1));
+  $('add-subject').addEventListener('click', addSubject);
+  $('target-pill').addEventListener('click', editTarget);
+  $('banner-close').addEventListener('click', () => { bannerDismissed = true; $('storage-banner').hidden = true; });
+
+  render();
+})();
+</script>
+</body>
 </html>
