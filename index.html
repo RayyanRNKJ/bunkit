@@ -37,8 +37,20 @@ button { cursor: pointer; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--surface); outline-offset: 2px; }
 
-.app { max-width: 480px; margin: 0 auto; padding: 16px 16px 96px; display: flex; flex-direction: column; gap: 12px; }
+.app { max-width: 480px; margin: 0 auto; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
 @media (min-width: 768px) { .app { padding-top: 40px; } }
+/* Desktop: two columns. Left logs classes, right shows the answer. */
+@media (min-width: 1024px) {
+  .app { max-width: 960px; padding-top: 64px; padding-bottom: 112px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr auto auto; column-gap: 32px; row-gap: 0; }
+  .app > .header, .app > .banner, .app > .chips-row { grid-column: 1 / -1; }
+  .app > .banner { margin-top: 16px; }
+  .app > .chips-row { margin-top: 16px; }
+  .app > .inputs { grid-column: 1; grid-row: 4; margin-top: 24px; }
+  .app > .daily { grid-column: 1; grid-row: 5; margin-top: 16px; }
+  .app > .result { grid-column: 2; grid-row: 4 / 6; margin-top: 24px; }
+  .app > .whatif { grid-column: 2; grid-row: 6; margin-top: 16px; align-self: start; }
+  .app > [hidden] { display: none; }
+}
 
 /* Type */
 .t-title { font: 800 28px/32px var(--mono); margin: 0; }
@@ -75,7 +87,7 @@ button { cursor: pointer; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .field label { display: block; margin-bottom: 8px; color: var(--ink-muted); }
 .field input { width: 100%; height: 56px; padding: 0 16px; border-radius: var(--r-btn); border: 2px solid var(--ink); background: var(--card); font: 700 24px/28px var(--mono); outline: none; }
-.field input::placeholder { color: var(--border-soft); }
+.field input::placeholder { color: var(--ink-muted); }
 .field input:focus { border-width: 3px; padding: 0 15px; box-shadow: 3px 3px 0 var(--surface); }
 .field.error label { color: var(--below); }
 .field.error input { border: 3px solid var(--below); padding: 0 15px; }
@@ -95,18 +107,20 @@ button { cursor: pointer; }
 .pct-cap { font: 700 12px/16px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
 .hero { font: 800 96px/96px var(--mono); margin: 0; }
 @media (min-width: 768px) { .hero { font-size: 128px; line-height: 128px; } }
+.hero.empty { color: var(--ink-muted); }
+.tag[hidden] { display: none; }
 .hero-label { font: 700 16px/20px var(--mono); letter-spacing: .02em; text-transform: uppercase; margin: 0; }
 .result .t-small { margin: 0; }
 
 /* Buttons */
-.daily { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 4px 4px 0; }
+.daily { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 4px; }
 .btn { height: 56px; border-radius: var(--r-btn); border: 3px solid var(--ink); background: var(--card); color: var(--ink); font: 700 16px/20px var(--mono); box-shadow: 4px 4px 0 var(--shadow); }
 .btn.primary { background: var(--ink); color: var(--inverse-text); }
 .btn:disabled { opacity: .35; cursor: not-allowed; }
 .btn.danger { background: var(--below); color: var(--on-fill); border-color: var(--on-fill); }
 
 /* What-if */
-.whatif { padding: 16px; border-width: 2px; box-shadow: none; display: flex; flex-direction: column; gap: 10px; }
+.whatif { padding: 16px; border-width: 2px; display: flex; flex-direction: column; gap: 10px; }
 .whatif-top { display: flex; align-items: center; justify-content: space-between; }
 .stepper { display: flex; align-items: center; gap: 12px; }
 .stepper output { font: 700 24px/28px var(--mono); min-width: 2ch; text-align: center; }
@@ -124,10 +138,11 @@ button { cursor: pointer; }
 .menu .danger { color: var(--below); }
 
 /* Undo bar */
-.undo { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(448px, calc(100% - 32px)); display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 12px; background: var(--ink); color: var(--inverse-text); box-shadow: 4px 4px 0 var(--surface); z-index: 20; }
+/* Phones: sits in the flow under the last card and sticks to the bottom while scrolling, so it never hides content at rest. */
+.undo { position: sticky; bottom: 16px; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 12px; background: var(--ink); color: var(--inverse-text); box-shadow: 4px 4px 0 var(--surface); z-index: 20; }
 .undo p { margin: 0; }
 .undo button { border: 0; background: none; color: var(--inverse-text); text-decoration: underline; padding: 4px; }
-@media (min-width: 768px) { .undo { left: auto; right: 32px; bottom: 32px; transform: none; width: 400px; } }
+@media (min-width: 1024px) { .undo { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); width: 400px; } }
 
 /* Sheets and dialogs */
 dialog { border: 0; padding: 0; background: transparent; max-width: calc(100% - 32px); width: 400px; color: var(--ink); }
@@ -259,12 +274,13 @@ body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: backgroun
       <div class="wi-row"><span id="wi-attend-label">If you attend 2</span><span class="wi-val" id="wi-attend">84.2%</span></div>
     </div>
   </section>
-</main>
-
-<div class="undo" id="undo" role="status" hidden>
+  <div class="undo" id="undo" role="status" hidden>
   <p class="t-small" id="undo-msg">Marked Attended</p>
   <button class="t-label" id="undo-btn" type="button">Undo</button>
 </div>
+</main>
+
+
 
 <dialog id="sheet">
   <form class="card sheet" method="dialog" id="sheet-form">
@@ -465,10 +481,12 @@ const BunkLogic = (() => {
       case 'error':
         tag = 'Check numbers'; count = '—'; label = 'Fix the numbers above'; stats = 'Attended and held must be whole numbers, and attended can\'t be more than held.'; break;
       default:
-        tag = 'No data yet'; count = '—'; label = 'Enter your classes'; stats = 'Type classes attended and held above to see how many you can bunk.';
+        tag = ''; count = '?'; label = 'Enter your classes'; stats = 'Type your attended and held classes above, or start from zero and tap Attended or Bunked after each class.';
     }
     card.className = 'card result ' + cls;
     $('r-tag').textContent = tag;
+    $('r-tag').hidden = !tag;
+    $('r-count').classList.toggle('empty', r.state === 'empty');
     $('r-count').textContent = count;
     $('r-label').textContent = label;
     $('r-stats').textContent = stats;
@@ -482,8 +500,8 @@ const BunkLogic = (() => {
     setFieldError('f-attended', errA ? "Can't be more than classes held." : '');
     setFieldError('f-held', '');
 
-    // Daily buttons are usable once the subject has valid numbers (or is blank: treated as 0)
-    const okForTaps = r.state !== 'error' && r.state !== 'empty';
+    // Daily buttons work unless the numbers are invalid; blank counts as 0, so a first-time user can just start tapping.
+    const okForTaps = r.state !== 'error';
     $('btn-attended').disabled = !okForTaps;
     $('btn-bunked').disabled = !okForTaps;
 
