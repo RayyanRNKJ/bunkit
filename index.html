@@ -8,5 +8,66 @@
 <body>
 <h1>BunkIt</h1>
 <p>Know how many classes you can bunk. Coming soon.</p>
+<script id="bunkit-logic">
+/* BunkIt calculation logic. Pure functions: no DOM, no storage.
+   A = classes attended, T = classes held, p = target percent (whole number 1..100).
+   All comparisons use integer math so 27/36 at 75% is exactly "on the line". */
+const BunkLogic = (() => {
+  const isWhole = n => Number.isInteger(n) && n >= 0;
+
+  function validate(A, T, p) {
+    if (!isWhole(A) || !isWhole(T)) return 'not-whole';
+    if (A > T) return 'attended-gt-held';
+    if (!Number.isInteger(p) || p < 1 || p > 100) return 'bad-target';
+    return 'ok';
+  }
+
+  function percent(A, T) {
+    return T === 0 ? null : (A / T) * 100;
+  }
+
+  // Safe when A / T >= p / 100, i.e. 100A >= pT (exact for whole numbers).
+  function status(A, T, p) {
+    return 100 * A >= p * T ? 'safe' : 'below';
+  }
+
+  // Largest b with 100A >= p(T + b)  ->  b = floor((100A - pT) / p).
+  function canBunk(A, T, p) {
+    const n = 100 * A - p * T;
+    return n <= 0 ? 0 : Math.floor(n / p);
+  }
+
+  // Smallest x with 100(A + x) >= p(T + x)  ->  x = ceil((pT - 100A) / (100 - p)).
+  function mustAttend(A, T, p) {
+    const n = p * T - 100 * A;
+    if (n <= 0) return 0;
+    if (p >= 100) return Infinity;
+    return Math.ceil(n / (100 - p));
+  }
+
+  function whatIf(A, T, n) {
+    return { bunk: (A / (T + n)) * 100, attend: ((A + n) / (T + n)) * 100 };
+  }
+
+  // One result object the UI renders. States match docs/04-app-flow.md.
+  function evaluate(A, T, p) {
+    if (A === null || T === null || A === undefined || T === undefined) return { state: 'empty' };
+    const v = validate(A, T, p);
+    if (v !== 'ok') return { state: 'error', error: v };
+    if (T === 0) return { state: 'no-classes' };
+    const pct = percent(A, T);
+    if (status(A, T, p) === 'safe') {
+      const bunk = canBunk(A, T, p);
+      return { state: bunk === 0 ? 'on-the-line' : 'safe', percent: pct, count: bunk };
+    }
+    const need = mustAttend(A, T, p);
+    return { state: need === Infinity ? 'unreachable' : 'below', percent: pct, count: need };
+  }
+
+  const fmt = x => (Math.round(x * 10) / 10).toFixed(1);
+
+  return { validate, percent, status, canBunk, mustAttend, whatIf, evaluate, fmt };
+})();
+</script>
 </body>
 </html>
