@@ -70,8 +70,8 @@ The second subject has no name, so the app labels it "Subject 2" by its position
 | --- | --- | --- |
 | `id` | string | `s_` + 6 random characters, unique, never reused |
 | `name` | string | 0 to 30 characters, trimmed. Empty = shown as "Subject N". |
-| `attended` | integer ≥ 0 | Must be ≤ `held` |
-| `held` | integer ≥ 0 | Classes held so far |
+| `attended` | integer ≥ 0, or null | Must be ≤ `held`. null until the student first enters it. |
+| `held` | integer ≥ 0, or null | Classes held so far. null until first entered. |
 | `target` | integer 1 to 100 | Percent. Copied from `defaultTarget` at creation. |
 | `taps` | array of Tap, max 20 | Newest last. Oldest dropped when a 21st is added. Cleared on reset. |
 | `createdAt` | ISO 8601 string | Set once |
