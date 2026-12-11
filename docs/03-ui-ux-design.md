@@ -76,10 +76,10 @@ On desktop the same column sits centred at 480 px wide, with the hero number at 
 | Subject menu (⋮) | Card dropdown with Rename, Edit target, Reset counts, Delete (red-orange) | Open, closed |
 | Number input | Label above, 56 px tall box, mono Stat text, numeric keypad | Empty, filled, focus (yellow ring), error (red-orange border + message) |
 | Target field | Small pill "Target 75%" that opens a number input | Default, editing |
-| Result card | Full-width, green or red-orange fill. Status tag top left, hero number, hero label, then "83.3% · 30 / 36" | Safe, on the line, below, empty, unreachable |
+| Result card | Full-width, green or red-orange fill. Top row: status tag on the left, attendance % on the right (32px mono 800, "Attendance" caption). Then hero number, hero label, then "30 of 36 attended" | Safe, on the line, below, empty, unreachable |
 | Attended / Bunked buttons | Two equal buttons side by side, 56 px tall. Attended = black fill, white text. Bunked = white fill, black text. | Default, pressed (shadow gone, shifted 4 px), disabled |
 | Undo bar | Small black bar at the bottom: "Marked Bunked · Undo", auto-hides after 5 s | Visible, hidden |
-| What-if card | Card with a − n + stepper (1 to 10) and two lines: "Bunk 2 → 77.8%", "Attend 2 → 84.2%" | Default |
+| What-if card | "What if…" title (20px mono 800 on a grey ink-muted block) with a − n + stepper (1 to 10), then two rows: "If you bunk 2 … 78.9%" and "If you attend 2 … 84.2%" (18px label, 24px mono 800 value, divider between) | Default |
 | Storage banner | Yellow strip at the top: "Private mode: your data won't be saved." | Visible, dismissed |
 | Confirm dialog | Card over a dimmed page, two buttons | Reset, delete |
 

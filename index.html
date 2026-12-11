@@ -87,7 +87,12 @@ button { cursor: pointer; }
 .result { padding: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
 .result.safe { background: var(--safe); border-color: var(--on-fill); color: var(--on-fill); }
 .result.below { background: var(--below); border-color: var(--on-fill); color: var(--on-fill); }
-.tag { align-self: flex-start; padding: 4px 10px; border: 2px solid currentColor; border-radius: 999px; margin-bottom: 8px; }
+.tag { align-self: flex-start; padding: 4px 10px; border: 2px solid currentColor; border-radius: 999px; }
+.result-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.pct-group { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.pct-group[hidden] { display: none; }
+.pct { font: 800 32px/36px var(--mono); }
+.pct-cap { font: 700 12px/16px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
 .hero { font: 800 96px/96px var(--mono); margin: 0; }
 @media (min-width: 768px) { .hero { font-size: 128px; line-height: 128px; } }
 .hero-label { font: 700 16px/20px var(--mono); letter-spacing: .02em; text-transform: uppercase; margin: 0; }
@@ -105,7 +110,11 @@ button { cursor: pointer; }
 .whatif-top { display: flex; align-items: center; justify-content: space-between; }
 .stepper { display: flex; align-items: center; gap: 12px; }
 .stepper output { font: 700 24px/28px var(--mono); min-width: 2ch; text-align: center; }
-.whatif-lines { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.whatif-title { margin: 0; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 6px; background: var(--ink-muted); color: var(--inverse-text); font: 800 20px/24px var(--mono); text-transform: uppercase; }
+.whatif-lines { display: flex; flex-direction: column; }
+.wi-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; font: 400 18px/24px var(--sans); }
+.wi-row + .wi-row { border-top: 2px solid var(--border-soft); }
+.wi-val { font: 800 24px/28px var(--mono); }
 
 /* Menu */
 .menu { position: absolute; right: 0; top: 48px; width: 220px; padding: 8px 0; z-index: 10; }
@@ -222,10 +231,13 @@ body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: backgroun
   </section>
 
   <section class="card result safe" id="result" aria-live="polite">
-    <span class="tag t-label" id="r-tag">Safe</span>
+    <div class="result-top">
+      <span class="tag t-label" id="r-tag">Safe</span>
+      <div class="pct-group" id="r-pct-group"><span class="pct" id="r-pct">83.3%</span><span class="pct-cap">Attendance</span></div>
+    </div>
     <p class="hero" id="r-count">4</p>
     <p class="hero-label" id="r-label">Classes you can bunk</p>
-    <p class="t-small" id="r-stats">83.3% · 30 of 36 attended</p>
+    <p class="t-small" id="r-stats">30 of 36 attended</p>
   </section>
 
   <div class="daily">
@@ -235,7 +247,7 @@ body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: backgroun
 
   <section class="card whatif" id="whatif" aria-label="What if">
     <div class="whatif-top">
-      <span class="t-label muted">What if I skip…</span>
+      <h2 class="whatif-title">What if…</h2>
       <div class="stepper">
         <button class="icon-btn sm" id="wi-minus" type="button" aria-label="Fewer classes"><svg><use href="#i-minus"/></svg></button>
         <output id="wi-n">2</output>
@@ -243,8 +255,8 @@ body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: backgroun
       </div>
     </div>
     <div class="whatif-lines">
-      <span id="wi-bunk">Bunk 2 → 78.9%</span>
-      <span id="wi-attend">Attend 2 → 84.2%</span>
+      <div class="wi-row"><span id="wi-bunk-label">If you bunk 2</span><span class="wi-val" id="wi-bunk">78.9%</span></div>
+      <div class="wi-row"><span id="wi-attend-label">If you attend 2</span><span class="wi-val" id="wi-attend">84.2%</span></div>
     </div>
   </section>
 </main>
@@ -440,14 +452,14 @@ const BunkLogic = (() => {
     const of = `${A} of ${T} attended`;
     switch (r.state) {
       case 'safe':
-        cls = 'safe'; tag = 'Safe'; count = r.count; label = r.count === 1 ? 'Class you can bunk' : 'Classes you can bunk'; stats = `${pct} · ${of}`; break;
+        cls = 'safe'; tag = 'Safe'; count = r.count; label = r.count === 1 ? 'Class you can bunk' : 'Classes you can bunk'; stats = of; break;
       case 'on-the-line':
-        cls = 'safe'; tag = 'Safe'; count = 0; label = 'Classes you can bunk'; stats = `${pct} · Right on the line, don't skip the next one.`; break;
+        cls = 'safe'; tag = 'Safe'; count = 0; label = 'Classes you can bunk'; stats = `Right on the line, don't skip the next one.`; break;
       case 'below':
         cls = 'below'; tag = `Below ${p}%`; count = r.count; label = r.count === 1 ? 'Class to attend' : 'Classes to attend in a row';
-        stats = `${pct} · ${of}` + (r.count > 40 ? '. That may be more classes than are left this semester.' : ''); break;
+        stats = of + (r.count > 40 ? '. That may be more classes than are left this semester.' : ''); break;
       case 'unreachable':
-        cls = 'below'; tag = `Below ${p}%`; count = '∞'; label = `${p}% can't be reached now`; stats = `${pct} · Lower the target to plan.`; break;
+        cls = 'below'; tag = `Below ${p}%`; count = '∞'; label = `${p}% can't be reached now`; stats = 'Lower the target to plan.'; break;
       case 'no-classes':
         tag = 'No classes yet'; count = 0; label = 'Classes held so far'; stats = 'Your attendance starts with the first one.'; break;
       case 'error':
@@ -460,6 +472,8 @@ const BunkLogic = (() => {
     $('r-count').textContent = count;
     $('r-label').textContent = label;
     $('r-stats').textContent = stats;
+    $('r-pct').textContent = pct;
+    $('r-pct-group').hidden = !pct;
     if (lastCount !== null && String(lastCount) !== String(count)) pop($('r-count'));
     lastCount = count;
 
@@ -479,8 +493,10 @@ const BunkLogic = (() => {
     if (show) {
       const w = L.whatIf(A, T, whatN);
       $('wi-n').textContent = whatN;
-      $('wi-bunk').textContent = `Bunk ${whatN} → ${L.fmt(w.bunk)}%`;
-      $('wi-attend').textContent = `Attend ${whatN} → ${L.fmt(w.attend)}%`;
+      $('wi-bunk-label').textContent = `If you bunk ${whatN}`;
+      $('wi-bunk').textContent = `${L.fmt(w.bunk)}%`;
+      $('wi-attend-label').textContent = `If you attend ${whatN}`;
+      $('wi-attend').textContent = `${L.fmt(w.attend)}%`;
       $('wi-minus').disabled = whatN <= 1;
       $('wi-plus').disabled = whatN >= 10;
     }
