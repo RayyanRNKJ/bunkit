@@ -208,6 +208,18 @@ dialog::backdrop { background: var(--dim); }
 .credits p { margin: 0; padding-top: 20px; border-top: 2px solid var(--ink); }
 .credits a { font: 700 14px/20px var(--mono); color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 @media (min-width: 1024px) { .credits { max-width: 960px; padding-bottom: 112px; } }
+/* Support: quiet Buy me a coffee link above the credit line. Solid #0A0A0A, no hard shadow. */
+.support { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 20px; border-top: 2px solid var(--ink); }
+.credits .support p { padding-top: 0; border-top: 0; }
+.credits .support + p { border-top: 0; }
+.credits .coffee { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 14px; border: 2px solid var(--ink); border-radius: var(--r-btn);
+  background: #0A0A0A; color: #FFFFFF; font: 700 14px/20px var(--mono); text-decoration: none; transition: transform .12s ease-out, background-color .2s, border-color .2s; }
+.credits .coffee svg { width: 18px; height: 18px; flex: none; }
+.credits .coffee:active { transform: translate(2px, 2px); transition-duration: .08s; }
+.credits .coffee:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+html[data-theme="dark"] .credits .coffee:focus-visible { outline-color: var(--surface); }
+@media (hover: hover) { .credits .coffee:hover { background: #262626; } }
+@media (min-width: 1024px) { .support { flex-direction: row; align-items: center; gap: 16px; } }
 
 /* Dark mode: page and ink swap; coloured fills keep black text. */
 html[data-theme="dark"] {
@@ -231,6 +243,7 @@ body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: backgroun
 @media (hover: hover) { .btn:hover:not(:disabled), .chip:hover { filter: brightness(.97); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; }
+  .credits .coffee:active { transform: none; }
   .btn, .chip, .icon-btn, .chip-add, .pill { transition: background-color .2s, color .2s, border-color .2s !important; transform: none !important; }
 }
 </style>
@@ -384,6 +397,13 @@ body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: backgroun
 </section>
 
 <footer class="credits">
+  <div class="support">
+    <p class="t-small muted">Free and ad-free. If BunkIt helped, a coffee keeps it going.</p>
+    <a class="coffee" href="https://buymeacoffee.com/rayyanrnkj" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></g></svg>
+      Buy me a coffee<span class="sr-only"> (opens in a new tab)</span>
+    </a>
+  </div>
   <p class="t-small muted">Made by <a href="https://rayyanrnkj.github.io/" target="_blank" rel="noopener">Rayyan</a> &amp; <a href="https://www.instagram.com/vinod.shreyas/" target="_blank" rel="noopener">Shreyas</a>, who are also chasing 75%.</p>
 </footer>
 
