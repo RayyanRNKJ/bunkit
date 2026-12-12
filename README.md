@@ -13,6 +13,8 @@ Type two numbers, and BunkIt tells you how many classes you can safely skip, or 
 ![No build step](https://img.shields.io/badge/build-none-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-yellow)
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-rayyanrnkj-0A0A0A?logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/rayyanrnkj)
+
 <img src="docs/screenshots/mobile-safe.png" width="240" alt="BunkIt on a phone: Maths at 30 of 36 attended, Safe, 4 classes you can bunk">
 <img src="docs/screenshots/mobile-below.png" width="240" alt="BunkIt on a phone: Physics at 20 of 30 attended, Below target, attend the next 10">
 <img src="docs/screenshots/mobile-dark.png" width="240" alt="BunkIt in dark mode">
