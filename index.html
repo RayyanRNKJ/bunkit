@@ -94,6 +94,13 @@ button { cursor: pointer; }
 /* Header */
 .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .header p { margin: 2px 0 0; }
+.brand { display: flex; align-items: center; gap: 10px; }
+/* Logo mark: black outline and shadow in light mode, plain yellow tile in dark mode. */
+.logo-mark { width: 32px; height: 32px; flex: none; }
+.logo-mark .lm-shadow, .logo-mark .lm-blocks { fill: var(--on-fill); }
+.logo-mark .lm-outline { fill: var(--shadow-accent); }
+.logo-mark .lm-tile { fill: var(--surface); }
+.logo-mark .lm-out { fill: var(--below); }
 .icon-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 999px; border: 2px solid var(--ink); background: var(--card); box-shadow: 3px 3px 0 var(--shadow); padding: 0; }
 .icon-btn svg { width: 20px; height: 20px; }
 .icon-btn.sm { width: 40px; height: 40px; box-shadow: 2px 2px 0 var(--shadow); }
@@ -235,6 +242,7 @@ html[data-theme="dark"] {
 
 /* Motion: short, physical, only in response to the student's taps. */
 body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: background-color .2s, color .2s, border-color .2s; }
+.logo-mark .lm-outline { transition: fill .2s; }
 .btn, .chip, .icon-btn, .chip-add, .pill { transition: transform .12s ease-out, box-shadow .12s ease-out, background-color .2s, color .2s, border-color .2s; }
 .btn:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--shadow); transition-duration: .08s; }
 .chip:active, .icon-btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow); transition-duration: .08s; }
@@ -274,7 +282,10 @@ body, .card, .btn, .chip, .icon-btn, .pill, .field input { transition: backgroun
 <main class="app">
   <header class="header">
     <div>
-      <h1 class="t-title">BunkIt</h1>
+      <h1 class="t-title brand">
+        <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="lm-shadow" x="4" y="4" width="60" height="60" rx="14"/><rect class="lm-outline" width="60" height="60" rx="14"/><rect class="lm-tile" x="4" y="4" width="52" height="52" rx="10"/><path class="lm-blocks" d="M12.15 16.5H25.2V31.35H12.15ZM12.15 33.15H25.2V48H12.15ZM27 33.15H36.225A7.425 7.425 0 0 1 36.225 48H27Z"/><path class="lm-out" d="M30.6 12H39.825A7.425 7.425 0 0 1 39.825 26.85H30.6Z"/></svg>
+        BunkIt
+      </h1>
       <p class="t-small muted">Know how many classes you can bunk.</p>
     </div>
     <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><svg><use href="#i-moon"/></svg></button>
